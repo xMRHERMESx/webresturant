@@ -128,7 +128,13 @@ export default function Header() {
           Join as a Member
         </a>
       </div>
-      {menuOpen && <div className="menu-backdrop" onClick={closeMenu} />}
+      {/* Always mounted so it can fade out with the panel; hidden and
+          non-interactive while closed. */}
+      <div
+        className={`menu-backdrop ${menuOpen ? 'open' : ''}`}
+        aria-hidden="true"
+        onClick={closeMenu}
+      />
     </header>
   )
 }

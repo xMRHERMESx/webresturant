@@ -129,10 +129,16 @@
   width: 82%;
   max-width: 340px;
   height: 100vh;
+  height: 100svh;
   background: var(--forest);
   display: flex;
   flex-direction: column;
   justify-content: center;
+  /* safe centring: if the list is taller than the screen (landscape phone, large
+     text) it starts at the top and scrolls instead of clipping the first links */
+  justify-content: safe center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 80px 36px 48px;
   transform: translateX(100%);
   /* Closed panel: not painted and, crucially, not focusable — the links must not
@@ -148,6 +154,9 @@
   transition: transform 0.35s ease;
 }
 .mobile-link {
+  /* block, so each link is its own row: anchors are inline by default and were
+     flowing side by side and overlapping each other in the panel */
+  display: block;
   font-family: var(--sans);
   font-size: 0.92rem;
   font-weight: 500;
@@ -164,19 +173,32 @@
   opacity: 1;
   transform: translateX(0);
 }
-.mobile-link.active { color: var(--gold-light); }
+/* Same gold indicator language as the desktop nav's active underline. */
+.mobile-link.active {
+  color: var(--gold-light);
+  border-bottom-color: var(--gold-light);
+}
 .mobile-link:hover { color: var(--gold-light); }
 .mobile-cta {
   margin-top: 28px;
   width: 100%;
 }
 
+/* Backdrop fades with the panel instead of popping in and out. */
 .menu-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
-  z-index: 98;
   backdrop-filter: blur(2px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+  z-index: 98;
+}
+.menu-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s ease;
 }
 
 /* Responsive */
@@ -193,5 +215,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-menu, .mobile-link { transition: none; }
+  .mobile-menu, .mobile-link, .menu-backdrop { transition: none; }
 }
