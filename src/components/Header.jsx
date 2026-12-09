@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PineTree } from './icons.jsx'
 import './Header.css'
 
@@ -15,6 +15,7 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState('#home')
+  const hamburgerRef = useRef(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30)
@@ -27,6 +28,27 @@ export default function Header() {
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
+  }, [menuOpen])
+
+  // Escape dismisses the panel and hands focus back to the trigger. A rotation
+  // or resize past the desktop breakpoint closes it too, so the scroll lock can
+  // never outlive the menu on a wider layout.
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+        hamburgerRef.current?.focus()
+      }
+    }
+    const desktop = window.matchMedia('(min-width: 981px)')
+    const onBreakpoint = (e) => { if (e.matches) setMenuOpen(false) }
+    document.addEventListener('keydown', onKeyDown)
+    desktop.addEventListener('change', onBreakpoint)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      desktop.removeEventListener('change', onBreakpoint)
+    }
   }, [menuOpen])
 
   // active section tracking
@@ -73,9 +95,12 @@ export default function Header() {
         <a href="#membership" className="btn btn-outline header-cta">Join as a Member</a>
 
         <button
+          ref={hamburgerRef}
+          type="button"
           className="hamburger"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
           onClick={() => setMenuOpen((v) => !v)}
         >
           <span className={`bar ${menuOpen ? 'open' : ''}`} />
@@ -85,7 +110,7 @@ export default function Header() {
       </div>
 
       {/* Mobile menu panel */}
-      <div className={`mobile-menu ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
+      <div id="mobile-menu" className={`mobile-menu ${menuOpen ? 'open' : ''}`} aria-hidden={!menuOpen}>
         <nav aria-label="Mobile">
           {NAV_LINKS.map((link, i) => (
             <a
