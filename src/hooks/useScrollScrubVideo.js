@@ -77,8 +77,14 @@ export default function useScrollScrubVideo({ trackRef, videoRef, enabled, onPro
     // iOS Safari ignores preload="auto" until playback starts. A muted inline
     // play()/pause() unlocks buffering without ever showing motion: the film
     // is hidden until ready, and seekTo() pauses before every seek.
+    // Everywhere else preload="auto" already loads the film, and starting
+    // playback there can leave the paused video painting black frames after
+    // a seek — so only iOS is kicked.
+    const isIOS =
+      /iP(hone|ad|od)/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
     const kick = () => {
-      if (video.readyState >= 2) return
+      if (!isIOS || video.readyState >= 2) return
       try {
         const p = video.play()
         if (p && typeof p.catch === 'function') p.catch(() => {})
