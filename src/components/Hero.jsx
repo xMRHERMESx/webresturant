@@ -21,7 +21,7 @@ const FILM = {
 // Chosen once at mount so only one encode is ever downloaded.
 function pickFilmSource() {
   if (typeof window === 'undefined') return FILM.wide
-  const narrow = window.matchMedia('(max-width: 900px)').matches
+  const narrow = window.matchMedia('(max-width: 1023px)').matches
   const metered = navigator.connection?.saveData === true
   return narrow || metered ? FILM.compact : FILM.wide
 }

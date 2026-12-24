@@ -51,7 +51,11 @@
   .experience-grid {
     grid-template-columns: 1fr;
   }
+  /* width + min-width stop aspect-ratio + min-height from sizing the box
+     from its height (320px x 16/10 = 512px, which widened the whole page) */
   .experience-img-wrap {
+    width: 100%;
+    min-width: 0;
     min-height: 320px;
     aspect-ratio: 16 / 10;
   }

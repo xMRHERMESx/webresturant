@@ -228,14 +228,18 @@
 
 /* Mobile: the same slowdown, scaled down proportionally so one touch flick still
    covers ground while the whole sequence stays comfortably reachable. */
+@media (max-width: 1023px) {
+  /* touch target for the scroll cue on phones and tablets */
+  .hero-scroll { min-height: 44px; min-width: 44px; }
+}
 @media (max-width: 767px) {
   .hero-track { --hero-scrub: 440vh; }
   .hero-track.is-static {
     height: 80vh;
     min-height: 480px;
   }
-  .hero-scroll { bottom: 18px; }
-  .hero-loading { bottom: 66px; }
+  .hero-scroll { bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .hero-loading { bottom: calc(66px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 479px) {
   .hero-tagline { letter-spacing: 0.14em; }
