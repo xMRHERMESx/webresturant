@@ -46,41 +46,82 @@ export default function useScrollScrubVideo({ trackRef, videoRef, enabled, onPro
     }
 
     let settled = false
-    const timer = setTimeout(() => {
-      if (!settled) {
-        settled = true
-        setStatus('error')
-      }
-    }, READY_TIMEOUT_MS)
+    let timer = 0
 
     const usableDuration = () => Number.isFinite(video.duration) && video.duration > 0
 
     const settle = (next) => {
+      if (settled) return
       settled = true
       clearTimeout(timer)
       setStatus(next)
       if (next === 'ready') tickRef.current?.()
     }
 
+    // Only a film that is still without frames after the grace period is
+    // abandoned (stalled network / autoplay blocked). Background tabs never
+    // load media, so they are not counted.
+    const armTimeout = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        if (settled) return
+        if (document.hidden) {
+          armTimeout()
+          return
+        }
+        settled = true
+        setStatus('error')
+      }, READY_TIMEOUT_MS)
+    }
+
+    // iOS Safari ignores preload="auto" until playback starts. A muted inline
+    // play()/pause() unlocks buffering without ever showing motion: the film
+    // is hidden until ready, and seekTo() pauses before every seek.
+    const kick = () => {
+      if (video.readyState >= 2) return
+      try {
+        const p = video.play()
+        if (p && typeof p.catch === 'function') p.catch(() => {})
+      } catch {
+        /* ignore */
+      }
+    }
+
+    // "Ready" means frames are decodable (readyState >= 2), not merely that
+    // metadata arrived — otherwise a slow connection reveals an empty frame.
     const onReady = () => {
-      if (usableDuration()) settle('ready')
+      if (usableDuration() && video.readyState >= 2) {
+        if (!video.paused) video.pause()
+        settle('ready')
+      }
     }
     const onError = () => settle('error')
+    const onPlaying = () => video.pause()
+    const onVisible = () => {
+      if (!document.hidden && !settled) kick()
+    }
 
-    video.addEventListener('loadedmetadata', onReady)
     video.addEventListener('loadeddata', onReady)
     video.addEventListener('canplay', onReady)
+    video.addEventListener('playing', onPlaying)
     video.addEventListener('error', onError)
+    document.addEventListener('visibilitychange', onVisible)
 
     // Already buffered (warm cache / fast local file).
-    if (usableDuration() && video.readyState >= 2) settle('ready')
+    if (usableDuration() && video.readyState >= 2) {
+      settle('ready')
+    } else {
+      armTimeout()
+      kick()
+    }
 
     return () => {
       clearTimeout(timer)
-      video.removeEventListener('loadedmetadata', onReady)
       video.removeEventListener('loadeddata', onReady)
       video.removeEventListener('canplay', onReady)
+      video.removeEventListener('playing', onPlaying)
       video.removeEventListener('error', onError)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [enabled, videoRef])
 
@@ -121,6 +162,9 @@ export default function useScrollScrubVideo({ trackRef, videoRef, enabled, onPro
       }
       soughtTime = time
       try {
+        // The film never plays: the scrub owns currentTime (also stops the
+        // muted play() used to unlock buffering on iOS).
+        if (!video.paused) video.pause()
         video.currentTime = time
       } catch {
         /* seeking unsupported — the still fallback stays visible */

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { ArrowDown } from './icons.jsx'
 import SmartImage from './SmartImage.jsx'
 import useScrollScrubVideo from '../hooks/useScrollScrubVideo.js'
@@ -36,6 +36,10 @@ export default function Hero() {
 
   const reducedMotion = usePrefersReducedMotion()
   const scrub = !reducedMotion
+
+  // Chosen once at mount: a resize or rotation across the breakpoint must not
+  // swap src and restart the download mid-scrub.
+  const [filmSrc] = useState(pickFilmSource)
 
   // Last values written to the DOM, so only genuine changes cost a style
   // recalculation: through most of a scrub the copy is already fully faded and
@@ -98,7 +102,7 @@ export default function Hero() {
           <video
             ref={videoRef}
             className="hero-video"
-            src={pickFilmSource()}
+            src={filmSrc}
             muted
             playsInline
             preload="auto"
